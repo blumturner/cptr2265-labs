@@ -1,0 +1,26 @@
+MCTC PARKING SERVICES - PERMIT BILLING
+=========================================================================================================
+Name                Type           Lot    Period                    Permit       Tax     Fines     Total
+---------------------------------------------------------------------------------------------------------
+Lopez, Ana          Student        Lot A  08/25/2026-12/25/2026     $162.00    $12.76     $0.00   $174.76
+Carter, Ben         Student        Lot D  08/25/2026-10/25/2026      $60.00     $4.72    $60.00   $124.72
+Kim, Grace          Faculty/Staff  Lot B  08/15/2026-08/15/2027     $648.00    $51.03    $90.00   $789.03
+Ortiz, Luis         Carpool        Lot A  09/01/2026-01/01/2027      $81.00     $6.38     $0.00    $87.38
+Shah, Priya         Visitor        Lot C  10/05/2026-11/05/2026      $15.00     $1.18   $250.00   $266.18
+Becker, Tom         Faculty/Staff  Lot D  11/01/2026-02/01/2027     $120.00     $9.45     $0.00   $129.45
+---------------------------------------------------------------------------------------------------------
+Permits billed: 6
+Total revenue: $1571.52
+Average per permit: $261.92
+
+VEHICLES
+ABC123 (MN) Honda Civic  owner: Ana Lopez <ana.lopez@student.mctc.edu>
+XYZ789 (MN) Ford Focus  violations: NP,WL  owner: Ben Carter <ben.carter@student.mctc.edu>
+MNP456 (MN) Toyota Prius  violations: FL  owner: Grace Kim <grace.kim@mctc.edu>
+CAR001 (WI) Subaru Outback  owner: Luis Ortiz <luis.ortiz@student.mctc.edu>
+VIS222 (IA) Kia Soul  violations: HC,XX  owner: Priya Shah <priya.shah@example.com>
+TB2026 (MN) Chevy Bolt  owner: Tom Becker <tom.becker@mctc.edu>
+MJ4EVR (MN) Mazda 3  owner: Maya Johnson <maya.j@student.mctc.edu>
+
+ERRORS
+  unknown type X for S1004
