@@ -62,57 +62,57 @@ class ParkingManager:
             if len(row) < 12:
                 ERRS.append("bad row: " + ",".join(row))
                 continue
-            p = self.create_permit(row[0], row[1], row[2], row[3], row[4], row[5],
+            permit = self.create_permit(row[0], row[1], row[2], row[3], row[4], row[5],
                                    row[6], row[7], row[8], row[9], row[10], int(row[11]))
-            self.permits.append(p)
+            self.permits.append(permit)
         f.close()
 
     def create_permit(self, first, last, sid, email, plate, state, make, model, t, lot, start, months):
         return Permit(first, last, sid, email, plate, state, make, model, t, lot, start, months)
 
     def add_violation(self, sid, code):
-        for p in self.permits:
-            if p.sid == sid:
-                p.violations.append(code)
+        for permit in self.permits:
+            if permit.sid == sid:
+                permit.violations.append(code)
 
-    def calculate_fee(self, p):
-        # figure out the fee
-        if p.t == "S":
-            x = (STUDENT_PREMIUM_RATE if p.lot in ("A", "B") else STUDENT_STANDARD_RATE) * p.months
-        elif p.t == "F":
-            x = (FACULTY_PREMIUM_RATE if p.lot in ("A", "B") else FACULTY_STANDARD_RATE) * p.months
-        elif p.t == "C":
-            x = (STUDENT_PREMIUM_RATE if p.lot in ("A", "B") else STUDENT_STANDARD_RATE) * p.months * CARPOOL_MULTIPLIER
-        elif p.t == "V":
-            return VISITOR_RATE * p.months
+    def calculate_fee(self, permit):
+        # figure report_lines the fee
+        if permit.t == "S":
+            permit_fee = (STUDENT_PREMIUM_RATE if permit.lot in ("A", "B") else STUDENT_STANDARD_RATE) * permit.months
+        elif permit.t == "F":
+            permit_fee = (FACULTY_PREMIUM_RATE if permit.lot in ("A", "B") else FACULTY_STANDARD_RATE) * permit.months
+        elif permit.t == "C":
+            permit_fee = (STUDENT_PREMIUM_RATE if permit.lot in ("A", "B") else STUDENT_STANDARD_RATE) * permit.months * CARPOOL_MULTIPLIER
+        elif permit.t == "V":
+            return VISITOR_RATE * permit.months
         else:
             return None
 
-        if p.months >= DISCOUNT_MIN_MONTHS:
-            x = x - (x * LONG_TERM_DISCOUNT)
-        return x
+        if permit.months >= DISCOUNT_MIN_MONTHS:
+            permit_fee = permit_fee - (permit_fee * LONG_TERM_DISCOUNT)
+        return permit_fee
 
-    def calculate_fines(self, p):
+    def calculate_fines(self, permit):
         # violations
-        v = 0
-        for c in p.violations:
-            if c == "NP":        # no permit displayed
-                v += NO_PERMIT_FINE
-            elif c == "WL":      # wrong lot
-                v += WRONG_LOT_FINE
-            elif c == "FL":      # fire lane
-                v += FIRE_LANE_FINE
-            elif c == "HC":      # handicap spot
-                v += HANDICAP_FINE
+        fines = 0
+        for violation_code in permit.violations:
+            if violation_code == "NP":        # no permit displayed
+                fines += NO_PERMIT_FINE
+            elif violation_code == "WL":      # wrong lot
+                fines += WRONG_LOT_FINE
+            elif violation_code == "FL":      # fire lane
+                fines += FIRE_LANE_FINE
+            elif violation_code == "HC":      # handicap spot
+                fines += HANDICAP_FINE
 
-        if p.t == "F" and v > 0:
-            v -= FACULTY_COURTESY    # faculty courtesy
-        return v
+        if permit.t == "F" and fines > 0:
+            fines -= FACULTY_COURTESY    # faculty courtesy
+        return fines
 
-    def calculate_end_date(self, p):
+    def calculate_end_date(self, permit):
         # end date
-        mm, dd, yy = map(int, p.start.split("/"))
-        mm += p.months
+        mm, dd, yy = map(int, permit.start.split("/"))
+        mm += permit.months
         while mm > 12:
             mm -= 12
             yy += 1
@@ -121,65 +121,65 @@ class ParkingManager:
 
     # CODE SMELL (Long Method): Handles multiple unrelated responsibilities.
     # CODE SMELL (Poor Naming): Method and variable names are unclear.
-    def doIt(self):
+    def generate_billing(self):
         global TOTAL, COUNT
-        out = []
+        report_lines = []
 
-        for p in self.permits:
-            x = self.calculate_fee(p)
+        for permit in self.permits:
+            permit_fee = self.calculate_fee(permit)
 
-            if x is None:
-                ERRS.append("unknown type " + p.t + " for " + p.sid)
+            if permit_fee is None:
+                ERRS.append("unknown type " + permit.t + " for " + permit.sid)
                 continue
 
-            v = self.calculate_fines(p)
+            fines = self.calculate_fines(permit)
 
             # tax only on permit not on fines
-            tx = calc_tax(x)
-            d = x + tx + v
-            end = self.calculate_end_date(p)
+            tax = calc_tax(permit_fee)
+            total_due = permit_fee + tax + fines
+            end = self.calculate_end_date(permit)
 
-            p.paid = d
-            TOTAL += d
+            permit.paid = total_due
+            TOTAL += total_due
             COUNT += 1
 
             # build the line
-            if p.t == "S":
-                tn = "Student"
-            elif p.t == "F":
-                tn = "Faculty/Staff"
-            elif p.t == "C":
-                tn = "Carpool"
-            elif p.t == "V":
-                tn = "Visitor"
+            if permit.t == "S":
+                type_name = "Student"
+            elif permit.t == "F":
+                type_name = "Faculty/Staff"
+            elif permit.t == "C":
+                type_name = "Carpool"
+            elif permit.t == "V":
+                type_name = "Visitor"
 
-            s = pad(p.last + ", " + p.first, 20) + pad(tn, 15) + pad("Lot " + p.lot, 7)
-            s = s + pad(p.start + "-" + end, 23) + fmt_money(x) + fmt_money(tx) + fmt_money(v) + fmt_money(d)
-            out.append(s)
+            line = pad(permit.last + ", " + permit.first, 20) + pad(type_name, 15) + pad("Lot " + permit.lot, 7)
+            line = line + pad(permit.start + "-" + end, 23) + fmt_money(permit_fee) + fmt_money(tax) + fmt_money(fines) + fmt_money(total_due)
+            report_lines.append(line)
 
-        return out
+        return report_lines
 
     def vehicle_report(self):
-        out = []
-        for p in self.permits:
-            out.append(Report().vehicle_desc(p))
-        return out
+        report_lines = []
+        for permit in self.permits:
+            report_lines.append(Report().vehicle_desc(permit))
+        return report_lines
 
 
 class Report:
-    def vehicle_desc(self, p):
+    def vehicle_desc(self, permit):
         # describe the vehicle
-        s = p.plate.upper() + " (" + p.state.upper() + ") " + p.make + " " + p.model
-        if len(p.violations) > 0:
-            s = s + "  violations: " + ",".join(p.violations)
-        s = s + "  owner: " + p.first + " " + p.last + " <" + p.email + ">"
-        return s
+        line = permit.plate.upper() + " (" + permit.state.upper() + ") " + permit.make + " " + permit.model
+        if len(permit.violations) > 0:
+            line = line + "  violations: " + ",".join(permit.violations)
+        line = line + "  owner: " + permit.first + " " + permit.last + " <" + permit.email + ">"
+        return line
 
     def summary(self):
-        s = "Permits billed: " + str(COUNT) + "\n"
-        s = s + "Total revenue: " + fmt_money2(TOTAL) + "\n"
+        line = "Permits billed: " + str(COUNT) + "\n"
+        line = line + "Total revenue: " + fmt_money2(TOTAL) + "\n"
         if COUNT > 0:
-            s = s + "Average per permit: " + fmt_money2(TOTAL / COUNT)
+            line = line + "Average per permit: " + fmt_money2(TOTAL / COUNT)
         else:
-            s = s + "Average per permit: " + fmt_money2(0)
-        return s
+            line = line + "Average per permit: " + fmt_money2(0)
+        return line

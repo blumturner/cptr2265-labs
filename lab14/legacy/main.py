@@ -16,7 +16,7 @@ print("MCTC PARKING SERVICES - PERMIT BILLING")
 print("=" * 105)
 print("Name                Type           Lot    Period                    Permit       Tax     Fines     Total")
 print("-" * 105)
-for line in pm.doIt():
+for line in pm.generate_billing():
     print(line)
 print("-" * 105)
 print(Report().summary())
