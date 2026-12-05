@@ -47,11 +47,8 @@ class Permit:
 
 class ParkingManager:
     # CODE SMELL (Speculative Generality): Constructor contains unused parameters.
-    def __init__(self, future_use=None, debug_mode=False, legacy_flag=True):
+    def __init__(self):
         self.permits = []
-        self.future_use = future_use
-        self.debug_mode = debug_mode
-        self.legacy_flag = legacy_flag
 
     def load(self, fn):
         global ERRS

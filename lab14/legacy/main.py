@@ -4,7 +4,7 @@
 import parking
 from parking import ParkingManager, Report
 
-pm = ParkingManager(None, False, True)
+pm = ParkingManager()
 pm.load("data/permits.csv")
 pm.add_violation("S1002", "NP")
 pm.add_violation("S1002", "WL")
