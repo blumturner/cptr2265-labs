@@ -4,13 +4,30 @@
 import csv
 from utils import fmt_money, fmt_money2, pad, calc_tax
 
+STUDENT_PREMIUM_RATE = 45
+STUDENT_STANDARD_RATE = 30
+FACULTY_PREMIUM_RATE = 60
+FACULTY_STANDARD_RATE = 40
+VISITOR_RATE = 15
+
+CARPOOL_MULTIPLIER = 0.5
+DISCOUNT_MIN_MONTHS = 4
+LONG_TERM_DISCOUNT = 0.1
+
+NO_PERMIT_FINE = 25
+WRONG_LOT_FINE = 35
+FIRE_LANE_FINE = 100
+HANDICAP_FINE = 250
+FACULTY_COURTESY = 10
+
 # CODE SMELL (Global State): Billing totals and errors are stored globally.
 TOTAL = 0          # running total of revenue, updated everywhere
 COUNT = 0
 ERRS = []
 
-# CODE SMELL (Long Parameter List): Constructor requires 12 parameters.
+
 class Permit:
+    # CODE SMELL (Long Parameter List): Constructor requires 12 parameters.
     def __init__(self, first, last, sid, email, plate, state, make, model, t, lot, start, months):
         self.first = first
         self.last = last
@@ -27,8 +44,9 @@ class Permit:
         self.paid = 0
         self.violations = []
 
-# CODE SMELL (Speculative Generality): Constructor contains unused parameters.
+
 class ParkingManager:
+    # CODE SMELL (Speculative Generality): Constructor contains unused parameters.
     def __init__(self, future_use=None, debug_mode=False, legacy_flag=True):
         self.permits = []
         self.future_use = future_use
@@ -58,38 +76,41 @@ class ParkingManager:
                 p.violations.append(code)
 
     def calculate_fee(self, p):
+        # figure out the fee
         if p.t == "S":
-            x = (45 if p.lot in ("A", "B") else 30) * p.months
+            x = (STUDENT_PREMIUM_RATE if p.lot in ("A", "B") else STUDENT_STANDARD_RATE) * p.months
         elif p.t == "F":
-            x = (60 if p.lot in ("A", "B") else 40) * p.months
+            x = (FACULTY_PREMIUM_RATE if p.lot in ("A", "B") else FACULTY_STANDARD_RATE) * p.months
         elif p.t == "C":
-            x = (45 if p.lot in ("A", "B") else 30) * p.months * 0.5
+            x = (STUDENT_PREMIUM_RATE if p.lot in ("A", "B") else STUDENT_STANDARD_RATE) * p.months * CARPOOL_MULTIPLIER
         elif p.t == "V":
-            return 15 * p.months
+            return VISITOR_RATE * p.months
         else:
             return None
 
-        if p.months >= 4:
-            x = x - (x * 0.1)
+        if p.months >= DISCOUNT_MIN_MONTHS:
+            x = x - (x * LONG_TERM_DISCOUNT)
         return x
 
     def calculate_fines(self, p):
+        # violations
         v = 0
         for c in p.violations:
-            if c == "NP":
-                v += 25
-            elif c == "WL":
-                v += 35
-            elif c == "FL":
-                v += 100
-            elif c == "HC":
-                v += 250
+            if c == "NP":        # no permit displayed
+                v += NO_PERMIT_FINE
+            elif c == "WL":      # wrong lot
+                v += WRONG_LOT_FINE
+            elif c == "FL":      # fire lane
+                v += FIRE_LANE_FINE
+            elif c == "HC":      # handicap spot
+                v += HANDICAP_FINE
 
         if p.t == "F" and v > 0:
-            v -= 10
+            v -= FACULTY_COURTESY    # faculty courtesy
         return v
 
     def calculate_end_date(self, p):
+        # end date
         mm, dd, yy = map(int, p.start.split("/"))
         mm += p.months
         while mm > 12:
@@ -98,8 +119,8 @@ class ParkingManager:
 
         return str(mm).zfill(2) + "/" + str(dd).zfill(2) + "/" + str(yy)
 
-# CODE SMELL (Long Method): Handles multiple unrelated responsibilities.
-# CODE SMELL (Poor Naming): Method and variable names are unclear.
+    # CODE SMELL (Long Method): Handles multiple unrelated responsibilities.
+    # CODE SMELL (Poor Naming): Method and variable names are unclear.
     def doIt(self):
         global TOTAL, COUNT
         out = []
@@ -112,6 +133,8 @@ class ParkingManager:
                 continue
 
             v = self.calculate_fines(p)
+
+            # tax only on permit not on fines
             tx = calc_tax(x)
             d = x + tx + v
             end = self.calculate_end_date(p)
@@ -120,6 +143,7 @@ class ParkingManager:
             TOTAL += d
             COUNT += 1
 
+            # build the line
             if p.t == "S":
                 tn = "Student"
             elif p.t == "F":

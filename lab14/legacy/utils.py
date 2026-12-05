@@ -1,5 +1,7 @@
 # utils.py - helper functions
 
+SALES_TAX_RATE = 0.07875
+
 def fmt_money(n):
     s = "%.2f" % n
     s = "$" + s
@@ -22,7 +24,6 @@ def pad(s, n):
 
 
 def calc_tax(amt):
-    # 7.875% Minneapolis sales tax
-    return round(amt * 0.07875, 2)
+    return round(amt * SALES_TAX_RATE, 2)
 
 # CODE SMELL (Dead Code): Outdated calculation functions are unused.
