@@ -4,11 +4,12 @@
 import csv
 from utils import fmt_money, fmt_money2, pad, calc_tax
 
+# CODE SMELL (Global State): Billing totals and errors are stored globally.
 TOTAL = 0          # running total of revenue, updated everywhere
 COUNT = 0
 ERRS = []
 
-
+# CODE SMELL (Long Parameter List): Constructor requires 12 parameters.
 class Permit:
     def __init__(self, first, last, sid, email, plate, state, make, model, t, lot, start, months):
         self.first = first
@@ -26,7 +27,7 @@ class Permit:
         self.paid = 0
         self.violations = []
 
-
+# CODE SMELL (Speculative Generality): Constructor contains unused parameters.
 class ParkingManager:
     def __init__(self, future_use=None, debug_mode=False, legacy_flag=True):
         self.permits = []
@@ -56,71 +57,69 @@ class ParkingManager:
             if p.sid == sid:
                 p.violations.append(code)
 
+    def calculate_fee(self, p):
+        if p.t == "S":
+            x = (45 if p.lot in ("A", "B") else 30) * p.months
+        elif p.t == "F":
+            x = (60 if p.lot in ("A", "B") else 40) * p.months
+        elif p.t == "C":
+            x = (45 if p.lot in ("A", "B") else 30) * p.months * 0.5
+        elif p.t == "V":
+            return 15 * p.months
+        else:
+            return None
+
+        if p.months >= 4:
+            x = x - (x * 0.1)
+        return x
+
+    def calculate_fines(self, p):
+        v = 0
+        for c in p.violations:
+            if c == "NP":
+                v += 25
+            elif c == "WL":
+                v += 35
+            elif c == "FL":
+                v += 100
+            elif c == "HC":
+                v += 250
+
+        if p.t == "F" and v > 0:
+            v -= 10
+        return v
+
+    def calculate_end_date(self, p):
+        mm, dd, yy = map(int, p.start.split("/"))
+        mm += p.months
+        while mm > 12:
+            mm -= 12
+            yy += 1
+
+        return str(mm).zfill(2) + "/" + str(dd).zfill(2) + "/" + str(yy)
+
+# CODE SMELL (Long Method): Handles multiple unrelated responsibilities.
+# CODE SMELL (Poor Naming): Method and variable names are unclear.
     def doIt(self):
         global TOTAL, COUNT
         out = []
+
         for p in self.permits:
-            # figure out the fee
-            if p.t == "S":
-                if p.lot == "A" or p.lot == "B":
-                    x = 45 * p.months
-                else:
-                    x = 30 * p.months
-                if p.months >= 4:
-                    x = x - (x * 0.1)
-            elif p.t == "F":
-                if p.lot == "A" or p.lot == "B":
-                    x = 60 * p.months
-                else:
-                    x = 40 * p.months
-                if p.months >= 4:
-                    x = x - (x * 0.1)
-            elif p.t == "C":
-                if p.lot == "A" or p.lot == "B":
-                    x = 45 * p.months * 0.5
-                else:
-                    x = 30 * p.months * 0.5
-                if p.months >= 4:
-                    x = x - (x * 0.1)
-            elif p.t == "V":
-                x = 15 * p.months
-            else:
+            x = self.calculate_fee(p)
+
+            if x is None:
                 ERRS.append("unknown type " + p.t + " for " + p.sid)
                 continue
 
-            # violations
-            v = 0
-            for c in p.violations:
-                if c == "NP":        # no permit displayed
-                    v = v + 25
-                elif c == "WL":      # wrong lot
-                    v = v + 35
-                elif c == "FL":      # fire lane
-                    v = v + 100
-                elif c == "HC":      # handicap spot
-                    v = v + 250
-            if p.t == "F" and v > 0:
-                v = v - 10       # faculty courtesy
-
-            # tax only on permit not on fines
+            v = self.calculate_fines(p)
             tx = calc_tax(x)
             d = x + tx + v
-
-            # end date
-            mm = int(p.start.split("/")[0])
-            dd = int(p.start.split("/")[1])
-            yy = int(p.start.split("/")[2])
-            mm = mm + p.months
-            while mm > 12:
-                mm = mm - 12
-                yy = yy + 1
-            end = str(mm).zfill(2) + "/" + str(dd).zfill(2) + "/" + str(yy)
+            end = self.calculate_end_date(p)
 
             p.paid = d
-            TOTAL = TOTAL + d
-            COUNT = COUNT + 1
+            TOTAL += d
+            COUNT += 1
 
-            # build the line
             if p.t == "S":
                 tn = "Student"
             elif p.t == "F":
@@ -129,9 +128,11 @@ class ParkingManager:
                 tn = "Carpool"
             elif p.t == "V":
                 tn = "Visitor"
+
             s = pad(p.last + ", " + p.first, 20) + pad(tn, 15) + pad("Lot " + p.lot, 7)
             s = s + pad(p.start + "-" + end, 23) + fmt_money(x) + fmt_money(tx) + fmt_money(v) + fmt_money(d)
             out.append(s)
+
         return out
 
     def vehicle_report(self):
