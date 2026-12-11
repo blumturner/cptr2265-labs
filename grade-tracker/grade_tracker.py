@@ -175,42 +175,6 @@ def calculate_course_average(assignments):
 
     return sum(graded_assignments) / len(graded_assignments)
 
-def main():
-    while True:
-        print("\n===== GRADE TRACKER =====")
-        print("1. Add Course")
-        print("2. Remove Course")
-        print("3. Add Assignment")
-        print("4. Edit Assignment")
-        print("5. Enter Grade")
-        print("6. View Courses")
-        print("7. Save and Exit")
-        print("8. Exit Without Saving")
-
-        choice = input("Choose an option: ").strip()
-
-        if choice == "1":
-            add_course()
-        elif choice == "2":
-            remove_course()
-        elif choice == "3":
-            add_assignment()
-        elif choice == "4":
-            edit_assignment()
-        elif choice == "5":
-            enter_grade()
-        elif choice == "6":
-            view_courses()
-        elif choice == "7":
-            save_data()
-            print("Goodbye!")
-            break
-        elif choice == "8":
-            print("Goodbye!")
-            break
-        else:
-            print("Invalid choice.")
-
 def execute_command(method, path, action):
     """Execute a command and log its status and latency."""
     start = time.perf_counter()
